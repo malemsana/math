@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Arithmetic Practice — Quick & Clean</title>
+  <style>
+    :root{
+      --bg:#0f1724; --card:#0b1220; --muted:#9aa7bd; --accent:#60a5fa; --accent-2:#7c3aed;
+      --success:#10b981; --danger:#ef4444; --glass: rgba(255,255,255,0.04); --radius:14px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0; background: radial-gradient(1200px 500px at 10% 10%, rgba(124,58,237,0.08), transparent), linear-gradient(180deg, rgba(9,10,12,1) 0%, rgba(10,12,16,1) 100%), var(--bg); color:#e6eef7; -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; padding:28px; display:flex; align-items:center; justify-content:center; gap:20px; flex-direction:column;}
+
+    .app{width:100%; max-width:920px; background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border-radius:var(--radius); box-shadow:0 8px 30px rgba(2,6,23,0.6), inset 0 1px 0 rgba(255,255,255,0.02); padding:22px; display:grid; grid-template-columns: 360px 1fr; gap:18px;}
+    header{grid-column:1/-1; display:flex; align-items:center; gap:12px;}
+    .logo{background:linear-gradient(135deg,var(--accent),var(--accent-2));width:56px;height:56px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:700;color:white;font-size:22px;}
+    h1{font-size:20px;margin:0} p.lead{margin:0;color:var(--muted);font-size:13px}
+    .controls{background:var(--card); border-radius:12px; padding:14px; display:flex; flex-direction:column; gap:12px; height:100%}
+    label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
+    select,input[type=number]{width:100%;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:var(--glass);color:inherit}
+    select option{background:var(--card);color:#e6eef7;}
+    .row{display:flex;gap:8px} .row > *{flex:1}
+    .btn{background:transparent;border:1px solid rgba(255,255,255,0.05);padding:8px 10px;border-radius:10px;cursor:pointer;color:var(--muted);font-size:13px}
+    .btn:hover{border-color:rgba(255,255,255,0.08);color:#fff}
+    .btn.primary{background:linear-gradient(90deg,var(--accent),var(--accent-2));border:none;color:white;font-weight:600}
+    .card-right{padding:18px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:12px;display:flex;flex-direction:column;gap:12px;min-height:360px}
+    .problem-box{display:flex;align-items:center;justify-content:center;padding:22px;border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.015), transparent);font-size:36px;font-weight:700}
+    .answer-row{display:flex;gap:8px;align-items:center} .answer-row input{flex:1;padding:12px;font-size:18px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit}
+    .info{font-size:13px;color:var(--muted)} .feedback{height:34px;font-weight:600;display:flex;align-items:center;gap:8px}
+    .feedback.ok{color:var(--success)} .feedback.bad{color:var(--danger)}
+    .stats{display:flex;gap:10px;align-items:center} .stat{padding:8px 12px;border-radius:10px;background:rgba(255,255,255,0.02);font-size:13px}
+    .history{max-height:150px;overflow:auto;padding:8px;border-radius:8px;background:rgba(255,255,255,0.01);font-size:13px} .history .row-h{display:flex;justify-content:space-between;padding:6px 8px;border-radius:6px}
+    footer{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:13px;padding-top:6px}
+    @media (max-width:880px){.app{grid-template-columns:1fr;}}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header><div class="logo">+−×÷</div><div><h1>Arithmetic Practice</h1><p class="lead">Pick operators, choose digit lengths per term, number of terms, practice expressions.</p></div></header>
+
+    <aside class="controls">
+      <div><label>Operators (multi-select)</label><div class="row">
+        <label><input type="checkbox" class="opCheck" value="add" checked> +</label>
+        <label><input type="checkbox" class="opCheck" value="sub" checked> −</label>
+        <label><input type="checkbox" class="opCheck" value="mul" checked> ×</label>
+        <label><input type="checkbox" class="opCheck" value="div" checked> ÷</label>
+      </div></div>
+
+      <div>
+        <label for="numTerms">Number of terms</label>
+        <select id="numTerms">
+          <option value="2" selected>2</option>
+          <option value="3">3</option>
+          <option value="4">4</option>
+        </select>
+      </div>
+
+      <div class="digit-settings" id="digitSettings"></div>
+
+      <div class="settings">
+        <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="allowNegative"> Allow negative answers (subtraction)</label>
+        <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="divAllowRem"> Allow remainder (division)</label>
+        <div style="display:flex;gap:8px;margin-top:6px;"><button class="btn primary" id="startBtn">Start / Next</button><button class="btn" id="showAns">Show answer</button></div>
+      </div>
+
+      <div style="margin-top:6px;flex:1;display:flex;flex-direction:column;gap:8px">
+        <div class="stat">Streak: <span id="streak">0</span></div>
+        <div class="stat">Score: <span id="score">0</span></div>
+        <div class="stat">Attempts: <span id="attempts">0</span></div>
+      </div>
+    </aside>
+
+    <main class="card-right">
+      <div class="problem-box" id="problemBox">Press Start</div>
+      <div class="answer-row">
+        <input id="answerInput" type="text" placeholder="Type answer and press Enter">
+        <button class="btn primary" id="submitBtn">Submit</button>
+      </div>
+      <div class="feedback" id="feedback"></div>
+      <div class="row"><div class="info">Mode: <span id="modeLabel">—</span></div><div class="info" style="text-align:right">Last: <span id="lastAns">—</span></div></div>
+      <div><div class="info" style="margin-bottom:6px">History</div><div class="history" id="history"></div></div>
+    </main>
+
+    <footer>Made with brain and caffeine ☕ | Tip: press Enter to submit, Space for next.</footer>
+  </div>
+
+  <script>
+    const el=id=>document.getElementById(id);
+    const randInt=(min,max)=>Math.floor(Math.random()*(max-min+1))+min;
+
+    let state={ops:['add','sub','mul','div'], numTerms:2, digitsPerTerm:[], allowNegative:false, divAllowRem:false, current:null, streak:0, score:0, attempts:0, history:[]};
+
+    const opChecks=[...document.querySelectorAll('.opCheck')];
+    const numTermsEl=el('numTerms');
+    const digitSettings=el('digitSettings');
+    const startBtn=el('startBtn'), showAns=el('showAns'), submitBtn=el('submitBtn');
+    const answerInput=el('answerInput'), problemBox=el('problemBox'), feedback=el('feedback');
+    const modeLabel=el('modeLabel'), streakEl=el('streak'), scoreEl=el('score'), attemptsEl=el('attempts');
+    const historyEl=el('history'), lastAns=el('lastAns');
+    const allowNegative=el('allowNegative'), divAllowRem=el('divAllowRem');
+
+    function createDigitInputs(n){
+      digitSettings.innerHTML=''; state.digitsPerTerm=[];
+      for(let i=0;i<n;i++){
+        const div=document.createElement('div');
+        div.style.marginBottom='6px';
+        div.innerHTML=`<label>Term ${i+1} digits</label><select data-term="${i}" class="digitSelect"><option value="1">1-digit</option><option value="2" selected>2-digit</option><option value="3">3-digit</option><option value="0">Random</option></select>`;
+        digitSettings.appendChild(div);
+        state.digitsPerTerm.push(2);
+        div.querySelector('.digitSelect').addEventListener('change',e=>{
+          const idx=parseInt(e.target.dataset.term,10);
+          state.digitsPerTerm[idx]=parseInt(e.target.value,10);
+        });
+      }
+    }
+
+    function generateNumber(digits){
+      if(digits===0) return randInt(1,999);
+      const min=Math.pow(10,digits-1), max=Math.pow(10,digits)-1;
+      return randInt(min,max);
+    }
+
+    function generateProblem(){
+      const selectedOps=opChecks.filter(c=>c.checked).map(c=>c.value);
+      if(selectedOps.length===0) return alert('Select at least one operator');
+      state.ops=selectedOps;
+
+      let terms=[];
+      for(let i=0;i<state.numTerms;i++) terms.push(generateNumber(state.digitsPerTerm[i]));
+
+      let ops=[];
+      for(let i=0;i<state.numTerms-1;i++) ops.push(state.ops[randInt(0,state.ops.length-1)]);
+
+      let expr='';
+      for(let i=0;i<terms.length;i++){
+        expr+=terms[i];
+        if(i<ops.length){
+          switch(ops[i]){
+            case 'add': expr+=' + '; break;
+            case 'sub': expr+=' - '; break;
+            case 'mul': expr+=' × '; break;
+            case 'div': expr+=' ÷ '; break;
+          }
+        }
+      }
+
+      let jsExpr=expr.replace(/×/g,'*').replace(/÷/g,'/');
+      if(!state.divAllowRem) jsExpr=jsExpr.replace(//0/g,'/1');
+
+      state.current={expr:expr, answer:eval(jsExpr)});
+      problemBox.textContent=expr;
+      modeLabel.textContent=`Terms: ${state.numTerms}`;
+      feedback.textContent='';
+      answerInput.value='';
+      submitBtn.disabled=false;
+      answerInput.disabled=false;
+      answerInput.focus();
+    }
+
+    startBtn.addEventListener('click',generateProblem);
+
+    function submitAnswer(){
+      if(!state.current) return;
+      let val=parseFloat(answerInput.value);
+      if(val===state.current.answer){
+        feedback.textContent='Correct!'; feedback.className='feedback ok'; state.streak++; state.score+=10;
+        setTimeout(generateProblem, 500); // Automatically go to next problem
+      } else {
+        feedback.textContent=`Wrong! Answer: ${state.current.answer}`; feedback.className='feedback bad'; state.streak=0;
+      }
+      state.attempts++;
+      streakEl.textContent=state.streak; scoreEl.textContent=state.score; attemptsEl.textContent=state.attempts;
+      lastAns.textContent=state.current.answer;
+      state.history.unshift(state.current.expr+' = '+state.current.answer);
+      if(state.history.length>10) state.history.pop();
+      historyEl.innerHTML=state.history.map(e=>`<div class="row-h">${e}</div>`).join('');
+    }
+
+    submitBtn.addEventListener('click',submitAnswer);
+
+    numTermsEl.addEventListener('change',()=>{
+      state.numTerms=parseInt(numTermsEl.value,10);
+      createDigitInputs(state.numTerms);
+    });
+
+    allowNegative.addEventListener('change',e=>state.allowNegative=e.target.checked);
+    divAllowRem.addEventListener('change',e=>state.divAllowRem=e.target.checked);
+
+    createDigitInputs(state.numTerms);
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', e => {
+      if(e.target.tagName === 'INPUT'){
+        if(e.key === 'Enter') submitAnswer();
+      } else {
+        if(e.code === 'Space'){ e.preventDefault(); generateProblem(); }
+      }
+    });
+  </script>
+</body>
+</html>
